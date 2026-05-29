@@ -7,7 +7,17 @@ const getDBPool = require('./db');
 
 const app = express();
 
-app.use(cors());
+
+// ================= CORS =================
+
+app.use(
+  cors({
+    origin: 'http://localhost:3000',
+    methods: ['GET', 'POST', 'PUT', 'DELETE'],
+    allowedHeaders: ['Content-Type', 'Authorization']
+  })
+);
+
 app.use(express.json());
 
 let pool;
@@ -113,7 +123,7 @@ app.post('/login', async (req, res) => {
         id: user.id,
         email: user.email
       },
-      'myjwtsecret',
+      process.env.JWT_SECRET || 'myjwtsecret',
       {
         expiresIn: '1d'
       }
@@ -154,7 +164,7 @@ function auth(req, res, next) {
 
     const decoded = jwt.verify(
       token,
-      'myjwtsecret'
+      process.env.JWT_SECRET || 'myjwtsecret'
     );
 
     req.user = decoded;
@@ -229,8 +239,8 @@ app.delete('/notes/:id', auth, async (req, res) => {
   try {
 
     await pool.query(
-      'DELETE FROM notes WHERE id=$1',
-      [req.params.id]
+      'DELETE FROM notes WHERE id=$1 AND user_id=$2',
+      [req.params.id, req.user.id]
     );
 
     res.json({
